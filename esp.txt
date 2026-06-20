@@ -1,0 +1,171 @@
+#include <WiFi.h>
+#include <WebServer.h>
+
+// ===== WIFI =====
+const char* ssid = "Merabacha";
+const char* password = "@HIMANSHU";
+
+// ===== MOTOR PINS =====
+#define ENA 33
+#define ENB 32
+
+#define IN1 25
+#define IN2 26
+
+#define IN3 27
+#define IN4 14
+
+WebServer server(80);
+
+// =======================
+// DRIVE FUNCTIONS
+// =======================
+
+void stopDrive()
+{
+  digitalWrite(IN1, LOW);
+  digitalWrite(IN2, LOW);
+}
+
+void stopSteering()
+{
+  digitalWrite(IN3, LOW);
+  digitalWrite(IN4, LOW);
+}
+
+void forward()
+{
+  digitalWrite(IN1, HIGH);
+  digitalWrite(IN2, LOW);
+}
+
+void backward()
+{
+  digitalWrite(IN1, LOW);
+  digitalWrite(IN2, HIGH);
+}
+
+// =======================
+// STEERING FUNCTIONS
+// =======================
+
+void leftPulse()
+{
+  digitalWrite(IN3, HIGH);
+  digitalWrite(IN4, LOW);
+
+  // delay(150);
+
+  // digitalWrite(IN3, LOW);
+  // digitalWrite(IN4, LOW);
+}
+
+void rightPulse()
+{
+  digitalWrite(IN3, LOW);
+  digitalWrite(IN4, HIGH);
+
+  // delay(150);
+
+  // digitalWrite(IN3, LOW);
+  // digitalWrite(IN4, LOW);
+}
+
+// =======================
+// API ROUTES
+// =======================
+
+void handleForward()
+{
+  forward();
+  server.send(200, "text/plain", "FORWARD");
+}
+
+void handleBackward()
+{
+  backward();
+  server.send(200, "text/plain", "BACKWARD");
+}
+
+void handleLeft()
+{
+  Serial.println("LEFT ROUTE HIT");
+  leftPulse();
+  server.send(200, "text/plain", "LEFT");
+}
+
+void handleRight()
+{
+  Serial.println("RIGHT ROUTE HIT");
+  rightPulse();
+  server.send(200, "text/plain", "RIGHT");
+}
+
+// void handleStop()
+// {
+//   stopDrive();
+//   server.send(200, "text/plain", "STOP");
+// }
+
+void handleStop()
+{
+  stopDrive();
+  stopSteering();
+
+  server.send(200, "text/plain", "STOP STREERING");
+}
+// =======================
+
+void setup()
+{
+  Serial.begin(115200);
+
+  pinMode(IN1, OUTPUT);
+  pinMode(IN2, OUTPUT);
+
+  pinMode(IN3, OUTPUT);
+  pinMode(IN4, OUTPUT);
+
+  pinMode(ENA, OUTPUT);
+  pinMode(ENB, OUTPUT);
+
+  digitalWrite(ENA, HIGH);
+  digitalWrite(ENB, HIGH);
+
+  stopDrive();
+
+  // ===== WIFI CONNECT =====
+
+  Serial.println();
+  Serial.println("Connecting to WiFi...");
+
+  WiFi.begin(ssid, password);
+
+  while (WiFi.status() != WL_CONNECTED)
+  {
+    delay(500);
+    Serial.print(".");
+  }
+
+  Serial.println();
+  Serial.println("WiFi Connected!");
+  Serial.print("ESP32 IP: ");
+  Serial.println(WiFi.localIP());
+
+  // ===== ROUTES =====
+
+  server.on("/forward", handleForward);
+  server.on("/backward", handleBackward);
+  server.on("/left", handleLeft);
+  server.on("/right", handleRight);
+  server.on("/stop", handleStop);
+
+  server.begin();
+
+  Serial.println("HTTP Server Started");
+}
+
+void loop()
+{
+  server.handleClient();
+}
